@@ -1,9 +1,6 @@
 use std::fmt::Error;
 
-use crate::gate::{
-    Gate,
-    Wire
-};
+use crate::gate::{Gate, Wire};
 
 #[derive(Debug)]
 pub struct Circuit {
@@ -13,8 +10,7 @@ pub struct Circuit {
 }
 
 impl Circuit {
-    pub fn single_gate<T: Gate + Sized+ 'static>() -> Self
-    {
+    pub fn single_gate<T: Gate + Sized + 'static>() -> Self {
         let gate = T::new((0..T::type_fan_in()).map(Wire::InputIdx).collect());
         Self {
             gates: vec![Box::new(gate)],
@@ -42,7 +38,7 @@ impl Circuit {
                     Wire::GateOutput(old_gate) => Wire::GateOutput(old_gate + left_num_gates),
                     Wire::InputIdx(old_input) => Wire::InputIdx(old_input + left_num_inputs),
                 };
-                gate_box.as_mut().rewire_input(input_idx, new_wire);
+                gate_box.as_mut().rewire_operand(input_idx, new_wire);
             }
 
             gate_box
@@ -88,7 +84,6 @@ impl Circuit {
 
         while !gate_idx_stack.is_empty() {
             let top_gate_idx = *gate_idx_stack.last().expect("stack nonempty");
-            println!("{}",top_gate_idx);
 
             let top_gate = self.gates[top_gate_idx].as_ref();
 
@@ -125,17 +120,39 @@ impl Circuit {
             }
         }
 
-        let output_values = self
-            .outputs
-            .iter()
-            .map(|output_wire| match output_wire {
-                Wire::InputIdx(input_idx) => inputs[*input_idx],
-                Wire::GateOutput(gate_idx) => {
-                    gate_to_value[*gate_idx].expect("all output gate values computed by this point")
-                }
-            })
-            .collect();
+        let output_values =
+            self.outputs
+                .iter()
+                .map(|output_wire| match output_wire {
+                    Wire::InputIdx(input_idx) => inputs[*input_idx],
+                    Wire::GateOutput(gate_idx) => gate_to_value[*gate_idx]
+                        .expect("all output gate values computed by this point"),
+                })
+                .collect();
 
         Ok(output_values)
+    }
+
+    pub fn io_connect(&mut self, input_idx: usize, output_idx: usize) {
+        let output_wire = self.outputs[output_idx];
+        self.gates.iter_mut().for_each(|gate_box| {
+            gate_box
+                .get_operands()
+                .into_iter()
+                .enumerate()
+                .for_each(|(operand_idx, operand)| match operand {
+                    Wire::GateOutput(_) => {}
+                    Wire::InputIdx(this_input_idx) => {
+                        if this_input_idx == input_idx {
+                            gate_box.rewire_operand(operand_idx, output_wire);
+                        } else if this_input_idx > input_idx {
+                            gate_box
+                                .rewire_operand(operand_idx, Wire::InputIdx(this_input_idx - 1));
+                        }
+                    }
+                });
+        });
+        self.num_inputs -= 1;
+        self.outputs.remove(output_idx);
     }
 }
