@@ -1,8 +1,8 @@
-use std::{collections::HashMap, fmt::Error};
+use std::fmt::Error;
 
 use crate::gate::{
     Gate,
-    Wire::{self, InputIdx},
+    Wire
 };
 
 #[derive(Debug)]
