@@ -13,16 +13,14 @@ pub struct Circuit {
 }
 
 impl Circuit {
-    pub fn single_gate<T: Gate + 'static>() -> Self
-    where
-        T: Sized,
+    pub fn single_gate<T: Gate + Sized+ 'static>() -> Self
     {
         let gate = T::new((0..T::type_fan_in()).map(Wire::InputIdx).collect());
-        return Self {
+        Self {
             gates: vec![Box::new(gate)],
             outputs: vec![Wire::GateOutput(0)],
             num_inputs: 2,
-        };
+        }
     }
 
     pub fn combine(left: Self, right: Self) -> Self {
@@ -47,7 +45,7 @@ impl Circuit {
                 gate_box.as_mut().rewire_input(input_idx, new_wire);
             }
 
-            return gate_box;
+            gate_box
         });
 
         let right_outputs_after_combination =
@@ -58,7 +56,7 @@ impl Circuit {
                     Wire::GateOutput(gate_idx) => Wire::GateOutput(gate_idx + left_num_gates),
                 });
 
-        return Self {
+        Self {
             gates: left_gates
                 .into_iter()
                 .chain(right_gates_after_combination)
@@ -68,7 +66,7 @@ impl Circuit {
                 .chain(right_outputs_after_combination)
                 .collect(),
             num_inputs: left_num_inputs + right_num_inputs,
-        };
+        }
     }
 
     pub fn compute(&self, inputs: &[bool]) -> Result<Vec<bool>, Error> {

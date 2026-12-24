@@ -16,7 +16,7 @@ pub trait Gate: Debug{
     fn rewire_input(&mut self, input_idx: usize, new_wire: Wire);
 
     fn fan_in(&self)->usize{
-        return self.get_operands().len();
+        self.get_operands().len()
     }
 
     fn type_fan_in()->usize where Self: Sized;
@@ -33,7 +33,7 @@ impl Gate for AndGate{
     }
 
     fn compute(&self, inputs: &[bool])->bool{
-        return inputs[0] & inputs[1];
+        inputs[0] & inputs[1]
     }
 
     fn rewire_input(&mut self, input_idx: usize, new_wire: Wire){
@@ -47,6 +47,6 @@ impl Gate for AndGate{
     }
 
     fn type_fan_in()->usize {
-        return 2
+        2
     }
 }
