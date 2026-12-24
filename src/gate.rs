@@ -1,6 +1,6 @@
 use std::fmt::Debug;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Copy)]
 pub enum Wire{
     GateOutput(usize),
     InputIdx(usize)
@@ -25,12 +25,6 @@ pub trait Gate: Debug{
 #[derive(Debug)]
 pub struct AndGate{
     operands: [Wire; 2]
-}
-
-impl AndGate  {
-    pub fn new(operands: [Wire; 2])->Self{
-        AndGate { operands }
-    }
 }
 
 impl Gate for AndGate{
