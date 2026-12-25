@@ -1,4 +1,7 @@
-use std::fmt::Error;
+use std::{
+    collections::{HashSet, VecDeque},
+    fmt::Error,
+};
 
 use crate::gate::{Gate, Wire};
 
@@ -133,7 +136,48 @@ impl Circuit {
         Ok(output_values)
     }
 
-    pub fn io_connect(&mut self, input_idx: usize, output_idx: usize) {
+    fn depends_on(&self, input_idx: usize, output_idx: usize) -> bool {
+        let output_wire = self.outputs[output_idx];
+        match output_wire {
+            Wire::InputIdx(this_output_input_idx) => this_output_input_idx == input_idx,
+            Wire::GateOutput(this_output_gate_idx) => {
+                let mut queue = VecDeque::new();
+                let mut enqueued_gates = vec![false; self.gates.len()];
+                queue.push_back(this_output_gate_idx);
+                enqueued_gates[this_output_gate_idx] = true;
+
+                while let Some(gate_idx) = queue.pop_back() {
+                    let found_input_in_operands = self.gates[gate_idx]
+                        .get_operands()
+                        .into_iter()
+                        .map(|operand| match operand {
+                            Wire::InputIdx(this_input_idx) => this_input_idx == input_idx,
+                            Wire::GateOutput(this_gate_idx) => {
+                                if !enqueued_gates[this_gate_idx] {
+                                    queue.push_back(this_gate_idx);
+                                    enqueued_gates[this_gate_idx] = true;
+                                }
+                                false
+                            }
+                        })
+                        .reduce(|a, b| a | b)
+                        .expect("every gate has >0 operands");
+
+                    if found_input_in_operands {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
+    }
+
+    pub fn io_connect(&mut self, input_idx: usize, output_idx: usize)->Result<(),Error> {
+        // check if we would be creating a cycle
+        if self.depends_on(input_idx, output_idx){
+            return Err(Error{});
+        }
+
         let output_wire = self.outputs[output_idx];
         self.gates.iter_mut().for_each(|gate_box| {
             gate_box
@@ -154,5 +198,7 @@ impl Circuit {
         });
         self.num_inputs -= 1;
         self.outputs.remove(output_idx);
+
+        Ok(())
     }
 }
