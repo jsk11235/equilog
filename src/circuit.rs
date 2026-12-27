@@ -1,8 +1,12 @@
 use std::{
-    collections::{HashSet, VecDeque}, fmt::Error,
+    collections::{HashSet, VecDeque},
+    fmt::Error,
 };
 
-use crate::{gate::{Gate, Wire}, utils::{permute_checked, reverse_permutation_checked}};
+use crate::{
+    gate::{Gate, Wire},
+    utils::{permute_checked, reverse_permutation_checked},
+};
 
 #[derive(Debug)]
 pub struct Circuit {
@@ -11,39 +15,48 @@ pub struct Circuit {
     num_inputs: usize,
 }
 
-impl PartialEq for Circuit{
+impl PartialEq for Circuit {
     // structural equality
     fn eq(&self, other: &Self) -> bool {
-        if self.outputs.len() != other.outputs.len() || self.num_inputs != other.num_inputs{
+        if self.outputs.len() != other.outputs.len() || self.num_inputs != other.num_inputs {
             return false;
         }
 
-        let zipped_outputs = self.outputs.iter().copied().zip(other.outputs.iter().copied());
+        let zipped_outputs = self
+            .outputs
+            .iter()
+            .copied()
+            .zip(other.outputs.iter().copied());
         let mut wires_queue = VecDeque::new();
         let mut enqueued_wires = HashSet::new();
-        for output_pair in zipped_outputs{
-            enqueued_wires.insert(output_pair);
+        for output_pair in zipped_outputs {
             wires_queue.push_back(output_pair);
+            enqueued_wires.insert(output_pair);
         }
 
-        while let Some(wire_pair) = wires_queue.pop_front(){
+        while let Some(wire_pair) = wires_queue.pop_front() {
             let found_discrepancy = match wire_pair {
-                (Wire::InputIdx(_),Wire::GateOutput(_))=>true,
-                (Wire::GateOutput(_),Wire::InputIdx(_))=>true,
-                (Wire::InputIdx(first_input_idx),Wire::InputIdx(second_input_idx))=>first_input_idx!=second_input_idx,
-                (Wire::GateOutput(first_gate_idx),Wire::GateOutput(second_gate_idx))=>{
+                (Wire::InputIdx(_), Wire::GateOutput(_)) => true,
+                (Wire::GateOutput(_), Wire::InputIdx(_)) => true,
+                (Wire::InputIdx(first_input_idx), Wire::InputIdx(second_input_idx)) => {
+                    first_input_idx != second_input_idx
+                }
+                (Wire::GateOutput(first_gate_idx), Wire::GateOutput(second_gate_idx)) => {
                     let first_operands = self.gates[first_gate_idx].get_operands();
                     let second_operands = self.gates[second_gate_idx].get_operands();
-                    let zipped_operands = first_operands.into_iter().zip(second_operands.into_iter());
-                    for operands_pair in zipped_operands{
-                        enqueued_wires.insert(operands_pair);
-                        wires_queue.push_back(operands_pair);
+                    let zipped_operands =
+                        first_operands.into_iter().zip(second_operands.into_iter());
+                    for operands_pair in zipped_operands {
+                        if !enqueued_wires.contains(&operands_pair) {
+                            wires_queue.push_back(operands_pair);
+                            enqueued_wires.insert(operands_pair);
+                        }
                     }
                     false
                 }
             };
 
-            if found_discrepancy{
+            if found_discrepancy {
                 return false;
             }
         }
@@ -177,44 +190,37 @@ impl Circuit {
 
     fn depends_on(&self, input_idx: usize, output_idx: usize) -> bool {
         let output_wire = self.outputs[output_idx];
-        match output_wire {
-            Wire::InputIdx(this_output_input_idx) => this_output_input_idx == input_idx,
-            Wire::GateOutput(this_output_gate_idx) => {
-                let mut queue = VecDeque::new();
-                let mut enqueued_gates = vec![false; self.gates.len()];
-                queue.push_back(this_output_gate_idx);
-                enqueued_gates[this_output_gate_idx] = true;
 
-                while let Some(gate_idx) = queue.pop_front() {
-                    let found_input_in_operands = self.gates[gate_idx]
-                        .get_operands()
-                        .into_iter()
-                        .map(|operand| match operand {
-                            Wire::InputIdx(this_input_idx) => this_input_idx == input_idx,
-                            Wire::GateOutput(this_gate_idx) => {
-                                if !enqueued_gates[this_gate_idx] {
-                                    queue.push_back(this_gate_idx);
-                                    enqueued_gates[this_gate_idx] = true;
-                                }
-                                false
-                            }
-                        })
-                        .reduce(|a, b| a | b)
-                        .expect("every gate has >0 operands");
-
-                    if found_input_in_operands {
-                        return true;
+        let mut queue = VecDeque::new();
+        let mut enqueued_wires = HashSet::new();
+        queue.push_back(output_wire);
+        enqueued_wires.insert(output_wire);
+        while let Some(wire) = queue.pop_front() {
+            let found_desired_input = match wire {
+                Wire::InputIdx(this_wire_input_idx) => this_wire_input_idx == input_idx,
+                Wire::GateOutput(this_wire_gate_idx) => {
+                    for operand in self.gates[this_wire_gate_idx].get_operands() {
+                        if !enqueued_wires.contains(&operand) {
+                            queue.push_back(operand);
+                            enqueued_wires.insert(operand);
+                        }
                     }
+                    false
                 }
-                return false;
+            };
+
+            if found_desired_input {
+                return true;
             }
         }
+
+        return true;
     }
 
-    pub fn io_connect(&mut self, input_idx: usize, output_idx: usize)->Result<(),Error> {
+    pub fn io_connect(&mut self, input_idx: usize, output_idx: usize) -> Result<(), Error> {
         // check if we would be creating a cycle
-        if self.depends_on(input_idx, output_idx){
-            return Err(Error{});
+        if self.depends_on(input_idx, output_idx) {
+            return Err(Error {});
         }
 
         let output_wire = self.outputs[output_idx];
@@ -241,15 +247,24 @@ impl Circuit {
         Ok(())
     }
 
-    pub fn io_reorder(&mut self, input_old_location_to_new: &[usize], output_old_location_to_new: &[usize])->Result<(),Error>{
-        if input_old_location_to_new.len() != self.num_inputs || output_old_location_to_new.len() != self.outputs.len(){
-            return Err(Error{});
+    pub fn io_reorder(
+        &mut self,
+        input_old_location_to_new: &[usize],
+        output_old_location_to_new: &[usize],
+    ) -> Result<(), Error> {
+        if input_old_location_to_new.len() != self.num_inputs
+            || output_old_location_to_new.len() != self.outputs.len()
+        {
+            return Err(Error {});
         }
 
-        for gate in &mut self.gates{
-            for (operand_idx,operand) in gate.get_operands().into_iter().enumerate(){
-                if let Wire::InputIdx(input_idx) = operand{
-                    gate.rewire_operand(operand_idx, Wire::InputIdx(input_old_location_to_new[input_idx]));
+        for gate in &mut self.gates {
+            for (operand_idx, operand) in gate.get_operands().into_iter().enumerate() {
+                if let Wire::InputIdx(input_idx) = operand {
+                    gate.rewire_operand(
+                        operand_idx,
+                        Wire::InputIdx(input_old_location_to_new[input_idx]),
+                    );
                 }
             }
         }
