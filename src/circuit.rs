@@ -43,7 +43,7 @@ impl PartialEq for Circuit {
                 }
                 (Wire::GateOutput(first_gate_idx), Wire::GateOutput(second_gate_idx)) => {
                     let first_operands = self.gates[first_gate_idx].get_operands();
-                    let second_operands = self.gates[second_gate_idx].get_operands();
+                    let second_operands = other.gates[second_gate_idx].get_operands();
                     let zipped_operands =
                         first_operands.into_iter().zip(second_operands.into_iter());
                     for operands_pair in zipped_operands {
