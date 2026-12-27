@@ -1,12 +1,12 @@
 use std::fmt::Debug;
 
-#[derive(Clone, Debug, Copy)]
+#[derive(Clone, Debug, Copy, PartialEq, Eq, Hash)]
 pub enum Wire {
     GateOutput(usize),
     InputIdx(usize),
 }
 
-pub trait Gate: Debug {
+pub trait Gate: Debug{
     fn get_operands(&self) -> Vec<Wire>;
 
     fn compute(&self, input_values: &[bool]) -> bool;
@@ -26,7 +26,7 @@ pub trait Gate: Debug {
         Self: Sized;
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct AndGate {
     operands: [Wire; 2],
 }

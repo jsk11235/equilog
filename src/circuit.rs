@@ -1,15 +1,54 @@
 use std::{
-    collections::VecDeque,
-    fmt::Error,
+    collections::{HashSet, VecDeque}, fmt::Error,
 };
 
-use crate::gate::{Gate, Wire};
+use crate::{gate::{Gate, Wire}, utils::{permute_checked, reverse_permutation_checked}};
 
 #[derive(Debug)]
 pub struct Circuit {
     gates: Vec<Box<dyn Gate>>,
     outputs: Vec<Wire>,
     num_inputs: usize,
+}
+
+impl PartialEq for Circuit{
+    // structural equality
+    fn eq(&self, other: &Self) -> bool {
+        if self.outputs.len() != other.outputs.len() || self.num_inputs != other.num_inputs{
+            return false;
+        }
+
+        let zipped_outputs = self.outputs.iter().copied().zip(other.outputs.iter().copied());
+        let mut wires_queue = VecDeque::new();
+        let mut enqueued_wires = HashSet::new();
+        for output_pair in zipped_outputs{
+            enqueued_wires.insert(output_pair);
+            wires_queue.push_back(output_pair);
+        }
+
+        while let Some(wire_pair) = wires_queue.pop_front(){
+            let found_discrepancy = match wire_pair {
+                (Wire::InputIdx(_),Wire::GateOutput(_))=>true,
+                (Wire::GateOutput(_),Wire::InputIdx(_))=>true,
+                (Wire::InputIdx(first_input_idx),Wire::InputIdx(second_input_idx))=>first_input_idx!=second_input_idx,
+                (Wire::GateOutput(first_gate_idx),Wire::GateOutput(second_gate_idx))=>{
+                    let first_operands = self.gates[first_gate_idx].get_operands();
+                    let second_operands = self.gates[second_gate_idx].get_operands();
+                    let zipped_operands = first_operands.into_iter().zip(second_operands.into_iter());
+                    for operands_pair in zipped_operands{
+                        enqueued_wires.insert(operands_pair);
+                        wires_queue.push_back(operands_pair);
+                    }
+                    false
+                }
+            };
+
+            if found_discrepancy{
+                return false;
+            }
+        }
+        return true;
+    }
 }
 
 impl Circuit {
@@ -146,7 +185,7 @@ impl Circuit {
                 queue.push_back(this_output_gate_idx);
                 enqueued_gates[this_output_gate_idx] = true;
 
-                while let Some(gate_idx) = queue.pop_back() {
+                while let Some(gate_idx) = queue.pop_front() {
                     let found_input_in_operands = self.gates[gate_idx]
                         .get_operands()
                         .into_iter()
@@ -198,6 +237,26 @@ impl Circuit {
         });
         self.num_inputs -= 1;
         self.outputs.remove(output_idx);
+
+        Ok(())
+    }
+
+    pub fn io_reorder(&mut self, input_old_location_to_new: &[usize], output_old_location_to_new: &[usize])->Result<(),Error>{
+        if input_old_location_to_new.len() != self.num_inputs || output_old_location_to_new.len() != self.outputs.len(){
+            return Err(Error{});
+        }
+
+        for gate in &mut self.gates{
+            for (operand_idx,operand) in gate.get_operands().into_iter().enumerate(){
+                if let Wire::InputIdx(input_idx) = operand{
+                    gate.rewire_operand(operand_idx, Wire::InputIdx(input_old_location_to_new[input_idx]));
+                }
+            }
+        }
+
+        let output_new_location_to_old = reverse_permutation_checked(output_old_location_to_new)?;
+        let new_outputs = permute_checked(&self.outputs, &output_new_location_to_old)?;
+        self.outputs = new_outputs;
 
         Ok(())
     }
