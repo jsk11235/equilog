@@ -4,8 +4,7 @@ use std::{
 };
 
 use crate::{
-    gate::{Gate, Wire},
-    utils::{permute_checked, reverse_permutation_checked},
+    gate::{Gate, Wire}, utils::{is_permutation, permute_checked, reverse_permutation_checked},
 };
 
 #[derive(Debug)]
@@ -214,10 +213,14 @@ impl Circuit {
             }
         }
 
-        return true;
+        return false;
     }
 
     pub fn io_connect(&mut self, input_idx: usize, output_idx: usize) -> Result<(), Error> {
+        // check valid indices
+        if input_idx >= self.num_inputs || output_idx >= self.outputs.len(){
+            return Err(Error{});
+        }
         // check if we would be creating a cycle
         if self.depends_on(input_idx, output_idx) {
             return Err(Error {});
@@ -255,6 +258,10 @@ impl Circuit {
         if input_old_location_to_new.len() != self.num_inputs
             || output_old_location_to_new.len() != self.outputs.len()
         {
+            return Err(Error {});
+        }
+
+        if !is_permutation(input_old_location_to_new) || !is_permutation(output_old_location_to_new){
             return Err(Error {});
         }
 
