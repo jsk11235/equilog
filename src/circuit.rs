@@ -65,7 +65,7 @@ impl PartialEq for Circuit {
 
 impl Circuit {
     pub fn single_gate<T: Gate + Sized + 'static>() -> Self {
-        let gate = T::new((0..T::type_fan_in()).map(Wire::InputIdx).collect());
+        let gate = T::new((0..T::type_fan_in()).map(Wire::InputIdx).collect()).expect("T::type_fan_in() is always the correct number of operands for a T");
         Self {
             gates: vec![Box::new(gate)],
             outputs: vec![Wire::GateOutput(0)],

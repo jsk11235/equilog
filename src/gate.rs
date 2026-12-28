@@ -1,4 +1,4 @@
-use std::fmt::Debug;
+use std::fmt::{Debug, Error};
 
 #[derive(Clone, Debug, Copy, PartialEq, Eq, Hash)]
 pub enum Wire {
@@ -11,7 +11,7 @@ pub trait Gate: Debug{
 
     fn compute(&self, input_values: &[bool]) -> bool;
 
-    fn new(inputs: Vec<Wire>) -> Self
+    fn new(inputs: Vec<Wire>) -> Result<Self,Error>
     where
         Self: Sized;
 
@@ -44,10 +44,14 @@ impl Gate for AndGate {
         self.operands[operand_idx] = new_wire;
     }
 
-    fn new(inputs: Vec<Wire>) -> Self {
-        Self {
-            operands: inputs.try_into().unwrap(),
+    fn new(inputs: Vec<Wire>) -> Result<Self, Error> {
+        if inputs.len() != 2{
+            return Err(Error{});
         }
+        
+        Ok(Self {
+            operands: inputs.try_into().expect("length checked")
+        })
     }
 
     fn type_fan_in() -> usize {

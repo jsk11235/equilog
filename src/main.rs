@@ -32,6 +32,13 @@ mod test {
 
         circuit123.io_connect(4, 1).unwrap();
         circuit123.io_connect(2, 0).unwrap();
+
+        // compute 4-way AND
+        let result_t = circuit123.compute(&[true,true,true,true]).unwrap();
+        let result_f = circuit123.compute(&[true,false,true,true]).unwrap();
+        assert!(result_t[0]);
+        assert!(!result_f[0]);
+
         circuit123.io_connect(0, 0).unwrap_err();
     }
 
