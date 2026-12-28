@@ -67,7 +67,7 @@ impl Add for Circuit {
 }
 
 impl PartialEq for Circuit {
-    // structural equality
+    // I/O structural equality
     fn eq(&self, other: &Self) -> bool {
         if self.outputs.len() != other.outputs.len() || self.num_inputs != other.num_inputs {
             return false;
@@ -116,12 +116,20 @@ impl PartialEq for Circuit {
 }
 
 impl Circuit {
-    pub fn single_wire() -> Self {
+    pub fn fanout(num_outputs: usize) -> Self {
         Self {
             gates: vec![],
-            outputs: vec![Wire::InputIdx(0)],
+            outputs: vec![Wire::InputIdx(0); num_outputs],
             num_inputs: 1,
         }
+    }
+
+    pub fn dead_end() -> Self {
+        Self::fanout(0)
+    }
+
+    pub fn single_wire() -> Self {
+        Self::fanout(1)
     }
 
     pub fn single_gate(operation: Op) -> Self {

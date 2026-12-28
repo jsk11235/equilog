@@ -65,4 +65,11 @@ mod test {
             .try_absorb_brute_force(EquivalenceSet::single_circuit(Circuit::single_gate(Not)))
             .unwrap_err();
     }
+
+    #[test]
+    fn test_empty_compute(){
+        let dead_end = Circuit::dead_end();
+        let result = dead_end.compute(&[true]).unwrap();
+        assert_eq!(result.len(),0);
+    }
 }
