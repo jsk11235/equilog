@@ -67,9 +67,66 @@ mod test {
     }
 
     #[test]
-    fn test_empty_compute(){
+    fn test_empty_compute() {
         let dead_end = Circuit::dead_end();
         let result = dead_end.compute(&[true]).unwrap();
-        assert_eq!(result.len(),0);
+        assert_eq!(result.len(), 0);
+    }
+
+    #[test]
+    fn three_nots_equals_fanout_and_not() {
+        // We prove that a chain of 3 nots is the same as an and gate
+        // connected at both inputs feeding into a not
+
+        let not1 = Circuit::single_gate(Not);
+        let not2 = Circuit::single_gate(Not);
+        let mut not_not = not1 + not2;
+        not_not.io_connect(0, 1).unwrap();
+
+        let mut fanout_to_and = Circuit::fanout(2) + Circuit::single_gate(And);
+        fanout_to_and.io_connect(2, 1).unwrap();
+        fanout_to_and.io_connect(1, 0).unwrap();
+
+        let wire = Circuit::single_wire();
+
+        let equal_to_not_not = EquivalenceSet::single_circuit(not_not);
+        let equal_to_fanout_and = EquivalenceSet::single_circuit(fanout_to_and);
+        let mut equal_to_wire = EquivalenceSet::single_circuit(wire);
+        equal_to_wire
+            .try_absorb_brute_force(equal_to_not_not)
+            .unwrap();
+        equal_to_wire
+            .try_absorb_brute_force(equal_to_fanout_and)
+            .unwrap();
+
+        let equal_to_not = EquivalenceSet::single_circuit(Circuit::single_gate(Not));
+
+        let equal_to_not_plus_wire =
+            EquivalenceSet::from_addition(&equal_to_wire, &equal_to_not, vec![(1, 0), (2, 0)])
+                .unwrap();
+        let equal_to_not_attached_to_wire =
+            EquivalenceSet::from_io_connect(&equal_to_not_plus_wire, 1, 0, vec![0, 1]).unwrap();
+
+        let mut not_not_not =
+            Circuit::single_gate(Not) + Circuit::single_gate(Not) + Circuit::single_gate(Not);
+        not_not_not.io_connect(2, 1).unwrap();
+        not_not_not.io_connect(1, 0).unwrap();
+
+        let equal_to_not_not_not = EquivalenceSet::single_circuit(not_not_not);
+
+        let mut fanout_and_not =
+            Circuit::fanout(2) + Circuit::single_gate(And) + Circuit::single_gate(Not);
+        fanout_and_not.io_connect(3, 2).unwrap();
+        fanout_and_not.io_connect(2, 1).unwrap();
+        fanout_and_not.io_connect(1, 0).unwrap();
+
+        let mut equal_to_fanout_and_not = EquivalenceSet::single_circuit(fanout_and_not);
+
+        println!("constructed eqset{:?}",equal_to_not_attached_to_wire);
+
+
+        equal_to_fanout_and_not.try_absorb_structural_eq(equal_to_not_attached_to_wire, (0,0)).unwrap();
+        // equal_to_fanout_and_not.try_absorb_structural_eq(equal_to_not_not_not, (1,0)).unwrap();
+
     }
 }

@@ -9,7 +9,7 @@ pub enum Wire {
     InputIdx(usize),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Op {
     And,
     Not,
@@ -24,6 +24,10 @@ pub struct Gate {
 impl Gate {
     pub fn get_operands(&self) -> Vec<Wire> {
         self.operands.clone()
+    }
+
+    pub fn get_operation(&self) -> Op {
+        self.operation
     }
 
     pub fn fan_in(&self) -> usize {

@@ -89,21 +89,29 @@ impl PartialEq for Circuit {
             let found_discrepancy = match wire_pair {
                 (Wire::InputIdx(_), Wire::GateOutput(_)) => true,
                 (Wire::GateOutput(_), Wire::InputIdx(_)) => true,
-                (Wire::InputIdx(first_input_idx), Wire::InputIdx(second_input_idx)) => {
-                    first_input_idx != second_input_idx
+                (Wire::InputIdx(self_input_idx), Wire::InputIdx(other_input_idx)) => {
+                    self_input_idx != other_input_idx
                 }
-                (Wire::GateOutput(first_gate_idx), Wire::GateOutput(second_gate_idx)) => {
-                    let first_operands = self.gates[first_gate_idx].get_operands();
-                    let second_operands = other.gates[second_gate_idx].get_operands();
-                    let zipped_operands =
-                        first_operands.into_iter().zip(second_operands.into_iter());
-                    for operands_pair in zipped_operands {
-                        if !enqueued_wires.contains(&operands_pair) {
-                            wires_queue.push_back(operands_pair);
-                            enqueued_wires.insert(operands_pair);
+                (Wire::GateOutput(self_gate_idx), Wire::GateOutput(other_gate_idx)) => {
+                    let self_gate = &self.gates[self_gate_idx];
+                    let other_gate = &other.gates[other_gate_idx];
+                    println!("checking gates {:?} vs {:?}", self_gate, other_gate);
+
+                    if self_gate.get_operation() != other_gate.get_operation() {
+                        true
+                    } else {
+                        let self_operands = self_gate.get_operands();
+                        let other_operands = other_gate.get_operands();
+                        let zipped_operands =
+                            self_operands.into_iter().zip(other_operands.into_iter());
+                        for operands_pair in zipped_operands {
+                            if !enqueued_wires.contains(&operands_pair) {
+                                wires_queue.push_back(operands_pair);
+                                enqueued_wires.insert(operands_pair);
+                            }
                         }
+                        false
                     }
-                    false
                 }
             };
 

@@ -2,6 +2,7 @@ use std::fmt::Error;
 
 use crate::circuit::Circuit;
 
+#[derive(Debug, Clone)]
 pub struct EquivalenceSet {
     circuits: Vec<Circuit>,
 }
@@ -55,16 +56,20 @@ impl EquivalenceSet {
             return Err(Error{});
         }
 
-        if self.circuits[self_idx] != candidate_set.circuits[candidate_set_idx]{
+        let member_circuit = &self.circuits[self_idx];
+        let candidate_circuit = &candidate_set.circuits[candidate_set_idx];
+
+        if member_circuit != candidate_circuit{
             return Err(Error{});
         }
+        println!("passed equality check: {:?} == {:?}",member_circuit, candidate_circuit);
         
         self.absorb_unchecked(candidate_set);
 
         Ok(())
     }
 
-    fn from_addition(
+    pub fn from_addition(
         left: &Self,
         right: &Self,
         index_pairs: Vec<(usize, usize)>,
@@ -82,7 +87,7 @@ impl EquivalenceSet {
         })
     }
 
-    fn from_io_reorder(
+    pub fn from_io_reorder(
         original: &Self,
         input_old_location_to_new: Vec<usize>,
         output_old_location_to_new: Vec<usize>,
@@ -92,6 +97,24 @@ impl EquivalenceSet {
         for idx in indices {
             let mut new_circuit = original.circuits[idx].clone();
             new_circuit.io_reorder(&input_old_location_to_new, &output_old_location_to_new)?;
+            new_circuits.push(new_circuit);
+        }
+
+        Ok(Self {
+            circuits: new_circuits,
+        })
+    }
+
+    pub fn from_io_connect(
+        original: &Self,
+        input: usize,
+        output: usize,
+        indices: Vec<usize>,
+    ) -> Result<Self, Error> {
+        let mut new_circuits = vec![];
+        for idx in indices {
+            let mut new_circuit = original.circuits[idx].clone();
+            new_circuit.io_connect(input, output);
             new_circuits.push(new_circuit);
         }
 
