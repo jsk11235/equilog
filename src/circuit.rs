@@ -1,9 +1,12 @@
 use std::{
-    collections::{HashSet, VecDeque}, fmt::Error, ops::Add,
+    collections::{HashSet, VecDeque},
+    fmt::Error,
+    ops::Add,
 };
 
 use crate::{
-    gate::{Gate, Op, Wire}, utils::{is_permutation, permute_checked, reverse_permutation_checked},
+    gate::{Gate, Op, Wire},
+    utils::{is_permutation, permute_checked, reverse_permutation_checked},
 };
 
 #[derive(Debug, Clone)]
@@ -13,7 +16,7 @@ pub struct Circuit {
     num_inputs: usize,
 }
 
-impl Add for Circuit{
+impl Add for Circuit {
     type Output = Self;
 
     fn add(self, rhs: Self) -> Self::Output {
@@ -113,8 +116,12 @@ impl PartialEq for Circuit {
 }
 
 impl Circuit {
-    pub fn single_wire()->Self{
-        Self { gates: vec![], outputs: vec![Wire::InputIdx(0)], num_inputs: 1 }
+    pub fn single_wire() -> Self {
+        Self {
+            gates: vec![],
+            outputs: vec![Wire::InputIdx(0)],
+            num_inputs: 1,
+        }
     }
 
     pub fn single_gate(operation: Op) -> Self {
@@ -123,11 +130,11 @@ impl Circuit {
         Self {
             gates: vec![gate],
             outputs: vec![Wire::GateOutput(0)],
-            num_inputs
+            num_inputs,
         }
     }
 
-    pub fn num_inputs(&self)->usize{
+    pub fn num_inputs(&self) -> usize {
         self.num_inputs
     }
 
@@ -230,8 +237,8 @@ impl Circuit {
 
     pub fn io_connect(&mut self, input_idx: usize, output_idx: usize) -> Result<(), Error> {
         // check valid indices
-        if input_idx >= self.num_inputs || output_idx >= self.outputs.len(){
-            return Err(Error{});
+        if input_idx >= self.num_inputs || output_idx >= self.outputs.len() {
+            return Err(Error {});
         }
         // check if we would be creating a cycle
         if self.depends_on(input_idx, output_idx) {
@@ -240,8 +247,7 @@ impl Circuit {
 
         let output_wire = self.outputs[output_idx];
         self.gates.iter_mut().for_each(|gate| {
-            gate
-                .get_operands()
+            gate.get_operands()
                 .into_iter()
                 .enumerate()
                 .for_each(|(operand_idx, operand)| match operand {
@@ -250,8 +256,7 @@ impl Circuit {
                         if this_input_idx == input_idx {
                             gate.rewire_operand(operand_idx, output_wire);
                         } else if this_input_idx > input_idx {
-                            gate
-                                .rewire_operand(operand_idx, Wire::InputIdx(this_input_idx - 1));
+                            gate.rewire_operand(operand_idx, Wire::InputIdx(this_input_idx - 1));
                         }
                     }
                 });
@@ -273,7 +278,8 @@ impl Circuit {
             return Err(Error {});
         }
 
-        if !is_permutation(input_old_location_to_new) || !is_permutation(output_old_location_to_new){
+        if !is_permutation(input_old_location_to_new) || !is_permutation(output_old_location_to_new)
+        {
             return Err(Error {});
         }
 

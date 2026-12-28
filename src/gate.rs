@@ -1,4 +1,7 @@
-use std::{fmt::{Debug, Error}, vec};
+use std::{
+    fmt::{Debug, Error},
+    vec,
+};
 
 #[derive(Clone, Debug, Copy, PartialEq, Eq, Hash)]
 pub enum Wire {
@@ -6,16 +9,16 @@ pub enum Wire {
     InputIdx(usize),
 }
 
-#[derive(Debug,Clone)]
-pub enum Op{
+#[derive(Debug, Clone)]
+pub enum Op {
     And,
-    Not
+    Not,
 }
 
 #[derive(Debug, Clone)]
 pub struct Gate {
     operands: Vec<Wire>,
-    operation: Op
+    operation: Op,
 }
 
 impl Gate {
@@ -23,18 +26,18 @@ impl Gate {
         self.operands.clone()
     }
 
-    pub fn fan_in(&self)->usize{
+    pub fn fan_in(&self) -> usize {
         self.operands.len()
     }
 
-    pub fn compute(&self, inputs: &[bool]) -> Result<bool,Error> {
-        if inputs.len() != self.operands.len(){
-            return Err(Error{});
+    pub fn compute(&self, inputs: &[bool]) -> Result<bool, Error> {
+        if inputs.len() != self.operands.len() {
+            return Err(Error {});
         }
 
-        let result = match self.operation{
-            Op::And=>{inputs[0] & inputs[1]},
-            Op::Not=>{!inputs[0]}
+        let result = match self.operation {
+            Op::And => inputs[0] & inputs[1],
+            Op::Not => !inputs[0],
         };
         Ok(result)
     }
@@ -43,15 +46,19 @@ impl Gate {
         self.operands[operand_idx] = new_wire;
     }
 
-    pub fn new(operation: Op) -> Self{
+    pub fn new(operation: Op) -> Self {
         let operands = match operation {
-            Op::And=>{vec![Wire::InputIdx(0),Wire::InputIdx(1)]},
-            Op::Not=>{vec![Wire::InputIdx(0)]}
+            Op::And => {
+                vec![Wire::InputIdx(0), Wire::InputIdx(1)]
+            }
+            Op::Not => {
+                vec![Wire::InputIdx(0)]
+            }
         };
 
         Self {
             operands,
-            operation
+            operation,
         }
     }
 }

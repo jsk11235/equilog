@@ -34,8 +34,8 @@ impl EquivalenceSet {
             let candidate_output = candidate.compute(&bit_array)?;
             let member_output = member.compute(&bit_array)?;
 
-            if candidate_output != member_output{
-                return Err(Error{})
+            if candidate_output != member_output {
+                return Err(Error {});
             }
         }
 
