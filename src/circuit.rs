@@ -1,6 +1,5 @@
 use std::{
-    collections::{HashSet, VecDeque},
-    fmt::Error,
+    collections::{HashSet, VecDeque}, fmt::Error, ops::Add,
 };
 
 use crate::{
@@ -12,6 +11,56 @@ pub struct Circuit {
     gates: Vec<Gate>,
     outputs: Vec<Wire>,
     num_inputs: usize,
+}
+
+impl Add for Circuit{
+    type Output = Self;
+
+    fn add(self, rhs: Self) -> Self::Output {
+        let Self {
+            gates: left_gates,
+            outputs: left_outputs,
+            num_inputs: left_num_inputs,
+        } = self;
+        let Self {
+            gates: right_gates,
+            outputs: right_outputs,
+            num_inputs: right_num_inputs,
+        } = rhs;
+
+        let left_num_gates = left_gates.len();
+        let right_gates_after_combination = right_gates.into_iter().map(|mut gate| {
+            for (input_idx, old_wire) in gate.get_operands().into_iter().enumerate() {
+                let new_wire = match old_wire {
+                    Wire::GateOutput(old_gate) => Wire::GateOutput(old_gate + left_num_gates),
+                    Wire::InputIdx(old_input) => Wire::InputIdx(old_input + left_num_inputs),
+                };
+                gate.rewire_operand(input_idx, new_wire);
+            }
+
+            gate
+        });
+
+        let right_outputs_after_combination =
+            right_outputs
+                .into_iter()
+                .map(|wire_right| match wire_right {
+                    Wire::InputIdx(input_idx) => Wire::InputIdx(input_idx + left_num_inputs),
+                    Wire::GateOutput(gate_idx) => Wire::GateOutput(gate_idx + left_num_gates),
+                });
+
+        Self {
+            gates: left_gates
+                .into_iter()
+                .chain(right_gates_after_combination)
+                .collect(),
+            outputs: left_outputs
+                .into_iter()
+                .chain(right_outputs_after_combination)
+                .collect(),
+            num_inputs: left_num_inputs + right_num_inputs,
+        }
+    }
 }
 
 impl PartialEq for Circuit {
@@ -70,52 +119,6 @@ impl Circuit {
             gates: vec![gate],
             outputs: vec![Wire::GateOutput(0)],
             num_inputs: 2,
-        }
-    }
-
-    pub fn combine(left: Self, right: Self) -> Self {
-        let Self {
-            gates: left_gates,
-            outputs: left_outputs,
-            num_inputs: left_num_inputs,
-        } = left;
-        let Self {
-            gates: right_gates,
-            outputs: right_outputs,
-            num_inputs: right_num_inputs,
-        } = right;
-
-        let left_num_gates = left_gates.len();
-        let right_gates_after_combination = right_gates.into_iter().map(|mut gate| {
-            for (input_idx, old_wire) in gate.get_operands().into_iter().enumerate() {
-                let new_wire = match old_wire {
-                    Wire::GateOutput(old_gate) => Wire::GateOutput(old_gate + left_num_gates),
-                    Wire::InputIdx(old_input) => Wire::InputIdx(old_input + left_num_inputs),
-                };
-                gate.rewire_operand(input_idx, new_wire);
-            }
-
-            gate
-        });
-
-        let right_outputs_after_combination =
-            right_outputs
-                .into_iter()
-                .map(|wire_right| match wire_right {
-                    Wire::InputIdx(input_idx) => Wire::InputIdx(input_idx + left_num_inputs),
-                    Wire::GateOutput(gate_idx) => Wire::GateOutput(gate_idx + left_num_gates),
-                });
-
-        Self {
-            gates: left_gates
-                .into_iter()
-                .chain(right_gates_after_combination)
-                .collect(),
-            outputs: left_outputs
-                .into_iter()
-                .chain(right_outputs_after_combination)
-                .collect(),
-            num_inputs: left_num_inputs + right_num_inputs,
         }
     }
 
