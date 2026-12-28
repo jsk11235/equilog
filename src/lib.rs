@@ -5,7 +5,7 @@ mod utils;
 
 #[cfg(test)]
 mod test {
-    use crate::{circuit::Circuit, gate::Op::And};
+    use crate::{circuit::Circuit, equivalence_set::EquivalenceSet, gate::Op::{And, Not}};
     #[test]
     fn io_connect_fails_on_cycle() {
         let circuit1 = Circuit::single_gate(And);
@@ -41,5 +41,21 @@ mod test {
 
         circuit34.io_reorder(&[1, 0, 3, 2], &[0, 1]).unwrap();
         assert_eq!(circuit12, circuit34);
+    }
+
+    #[test]
+    fn test_double_not(){
+        let not1 = Circuit::single_gate(Not);
+        let not2 = Circuit::single_gate(Not);
+        let mut not_not = not1 + not2;
+        not_not.io_connect(0, 1).unwrap();
+
+        let wire = Circuit::single_wire();
+
+        let mut equiv_set = EquivalenceSet::single_circuit(wire);
+        equiv_set.try_absorb(not_not).unwrap();
+
+        equiv_set.try_absorb(Circuit::single_gate(Not)).unwrap_err();
+
     }
 }

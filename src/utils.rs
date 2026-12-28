@@ -4,7 +4,7 @@ pub fn is_permutation(input: &[usize])->bool{
     let mut used = vec![false; input.len()];
     for new in input{
         if *new >= input.len() || used[*new]{
-            return false
+            return false;
         }
 
         used[*new] = true;

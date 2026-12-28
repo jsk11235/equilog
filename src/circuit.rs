@@ -113,13 +113,22 @@ impl PartialEq for Circuit {
 }
 
 impl Circuit {
+    pub fn single_wire()->Self{
+        Self { gates: vec![], outputs: vec![Wire::InputIdx(0)], num_inputs: 1 }
+    }
+
     pub fn single_gate(operation: Op) -> Self {
         let gate = Gate::new(operation);
+        let num_inputs = gate.fan_in();
         Self {
             gates: vec![gate],
             outputs: vec![Wire::GateOutput(0)],
-            num_inputs: 2,
+            num_inputs
         }
+    }
+
+    pub fn num_inputs(&self)->usize{
+        self.num_inputs
     }
 
     pub fn compute(&self, inputs: &[bool]) -> Result<Vec<bool>, Error> {
