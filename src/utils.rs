@@ -10,7 +10,7 @@ pub fn is_permutation(input: &[usize]) -> bool {
         used[*new] = true;
     }
 
-    return true;
+    true
 }
 
 pub fn reverse_permutation_checked(in_to_out: &[usize]) -> Result<Vec<usize>, Error> {

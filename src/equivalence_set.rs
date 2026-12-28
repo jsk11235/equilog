@@ -14,7 +14,7 @@ impl EquivalenceSet {
     }
 
     pub fn try_absorb(&mut self, candidate: Circuit) -> Result<(), Error> {
-        let num_bits_in_usize = size_of::<usize>() * 8;
+        let num_bits_in_usize = usize::BITS as usize;
         let permissible_num_inputs = num_bits_in_usize - 1;
         if candidate.num_inputs() > permissible_num_inputs {
             // too small to absorb through brute force, try another tactic

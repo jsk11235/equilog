@@ -111,7 +111,7 @@ impl PartialEq for Circuit {
                 return false;
             }
         }
-        return true;
+        true
     }
 }
 
@@ -232,7 +232,7 @@ impl Circuit {
             }
         }
 
-        return false;
+        false
     }
 
     pub fn io_connect(&mut self, input_idx: usize, output_idx: usize) -> Result<(), Error> {
