@@ -1,4 +1,4 @@
-use std::fmt::{Debug, Error};
+use std::{fmt::{Debug, Error}, vec};
 
 #[derive(Clone, Debug, Copy, PartialEq, Eq, Hash)]
 pub enum Wire {
@@ -6,55 +6,52 @@ pub enum Wire {
     InputIdx(usize),
 }
 
-pub trait Gate: Debug{
-    fn get_operands(&self) -> Vec<Wire>;
-
-    fn compute(&self, input_values: &[bool]) -> bool;
-
-    fn new(inputs: Vec<Wire>) -> Result<Self,Error>
-    where
-        Self: Sized;
-
-    fn rewire_operand(&mut self, operand_idx: usize, new_wire: Wire);
-
-    fn fan_in(&self) -> usize {
-        self.get_operands().len()
-    }
-
-    fn type_fan_in() -> usize
-    where
-        Self: Sized;
+#[derive(Debug,Clone)]
+pub enum Op{
+    And,
+    Not
 }
 
 #[derive(Debug, Clone)]
-pub struct AndGate {
-    operands: [Wire; 2],
+pub struct Gate {
+    operands: Vec<Wire>,
+    operation: Op
 }
 
-impl Gate for AndGate {
-    fn get_operands(&self) -> Vec<Wire> {
-        self.operands.to_vec()
+impl Gate {
+    pub fn get_operands(&self) -> Vec<Wire> {
+        self.operands.clone()
     }
 
-    fn compute(&self, inputs: &[bool]) -> bool {
-        inputs[0] & inputs[1]
+    pub fn fan_in(&self)->usize{
+        self.operands.len()
     }
 
-    fn rewire_operand(&mut self, operand_idx: usize, new_wire: Wire) {
+    pub fn compute(&self, inputs: &[bool]) -> Result<bool,Error> {
+        if inputs.len() != self.operands.len(){
+            return Err(Error{});
+        }
+
+        let result = match self.operation{
+            Op::And=>{inputs[0] & inputs[1]},
+            Op::Not=>{!inputs[0]}
+        };
+        Ok(result)
+    }
+
+    pub fn rewire_operand(&mut self, operand_idx: usize, new_wire: Wire) {
         self.operands[operand_idx] = new_wire;
     }
 
-    fn new(inputs: Vec<Wire>) -> Result<Self, Error> {
-        if inputs.len() != 2{
-            return Err(Error{});
-        }
-        
-        Ok(Self {
-            operands: inputs.try_into().expect("length checked")
-        })
-    }
+    pub fn new(operation: Op) -> Self{
+        let operands = match operation {
+            Op::And=>{vec![Wire::InputIdx(0),Wire::InputIdx(1)]},
+            Op::Not=>{vec![Wire::InputIdx(0)]}
+        };
 
-    fn type_fan_in() -> usize {
-        2
+        Self {
+            operands,
+            operation
+        }
     }
 }

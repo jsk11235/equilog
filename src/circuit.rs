@@ -4,12 +4,12 @@ use std::{
 };
 
 use crate::{
-    gate::{Gate, Wire}, utils::{is_permutation, permute_checked, reverse_permutation_checked},
+    gate::{Gate, Op, Wire}, utils::{is_permutation, permute_checked, reverse_permutation_checked},
 };
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Circuit {
-    gates: Vec<Box<dyn Gate>>,
+    gates: Vec<Gate>,
     outputs: Vec<Wire>,
     num_inputs: usize,
 }
@@ -64,10 +64,10 @@ impl PartialEq for Circuit {
 }
 
 impl Circuit {
-    pub fn single_gate<T: Gate + Sized + 'static>() -> Self {
-        let gate = T::new((0..T::type_fan_in()).map(Wire::InputIdx).collect()).expect("T::type_fan_in() is always the correct number of operands for a T");
+    pub fn single_gate(operation: Op) -> Self {
+        let gate = Gate::new(operation);
         Self {
-            gates: vec![Box::new(gate)],
+            gates: vec![gate],
             outputs: vec![Wire::GateOutput(0)],
             num_inputs: 2,
         }
@@ -86,16 +86,16 @@ impl Circuit {
         } = right;
 
         let left_num_gates = left_gates.len();
-        let right_gates_after_combination = right_gates.into_iter().map(|mut gate_box| {
-            for (input_idx, old_wire) in gate_box.as_ref().get_operands().into_iter().enumerate() {
+        let right_gates_after_combination = right_gates.into_iter().map(|mut gate| {
+            for (input_idx, old_wire) in gate.get_operands().into_iter().enumerate() {
                 let new_wire = match old_wire {
                     Wire::GateOutput(old_gate) => Wire::GateOutput(old_gate + left_num_gates),
                     Wire::InputIdx(old_input) => Wire::InputIdx(old_input + left_num_inputs),
                 };
-                gate_box.as_mut().rewire_operand(input_idx, new_wire);
+                gate.rewire_operand(input_idx, new_wire);
             }
 
-            gate_box
+            gate
         });
 
         let right_outputs_after_combination =
@@ -139,7 +139,7 @@ impl Circuit {
         while !gate_idx_stack.is_empty() {
             let top_gate_idx = *gate_idx_stack.last().expect("stack nonempty");
 
-            let top_gate = self.gates[top_gate_idx].as_ref();
+            let top_gate = &self.gates[top_gate_idx];
 
             let next_unpushed_input = gate_to_next_unpushed_input[top_gate_idx];
             if next_unpushed_input == top_gate.fan_in() {
@@ -155,7 +155,7 @@ impl Circuit {
                     })
                     .collect();
 
-                gate_to_value[top_gate_idx] = Some(top_gate.compute(&this_gate_input_values));
+                gate_to_value[top_gate_idx] = Some(top_gate.compute(&this_gate_input_values)?);
                 gate_idx_stack.pop();
             } else {
                 // evaluate whether the next input has already been computed or should be added to the stack
@@ -227,8 +227,8 @@ impl Circuit {
         }
 
         let output_wire = self.outputs[output_idx];
-        self.gates.iter_mut().for_each(|gate_box| {
-            gate_box
+        self.gates.iter_mut().for_each(|gate| {
+            gate
                 .get_operands()
                 .into_iter()
                 .enumerate()
@@ -236,9 +236,9 @@ impl Circuit {
                     Wire::GateOutput(_) => {}
                     Wire::InputIdx(this_input_idx) => {
                         if this_input_idx == input_idx {
-                            gate_box.rewire_operand(operand_idx, output_wire);
+                            gate.rewire_operand(operand_idx, output_wire);
                         } else if this_input_idx > input_idx {
-                            gate_box
+                            gate
                                 .rewire_operand(operand_idx, Wire::InputIdx(this_input_idx - 1));
                         }
                     }

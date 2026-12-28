@@ -1,15 +1,16 @@
 mod circuit;
 mod gate;
 mod utils;
+mod equivalence_set;
 
 #[cfg(test)]
 mod test {
-    use crate::{circuit::Circuit, gate::AndGate};
+    use crate::{circuit::Circuit, gate::Op::And};
     #[test]
     fn io_connect_fails_on_cycle(){
-        let circuit1 = Circuit::single_gate::<AndGate>();
-        let circuit2 = Circuit::single_gate::<AndGate>();
-        let circuit3 = Circuit::single_gate::<AndGate>();
+        let circuit1 = Circuit::single_gate(And);
+        let circuit2 = Circuit::single_gate(And);
+        let circuit3 = Circuit::single_gate(And);
         let circuit12 = Circuit::combine(circuit1, circuit2);
         let mut circuit123 = Circuit::combine(circuit12, circuit3);
 
@@ -27,12 +28,12 @@ mod test {
 
     #[test]
     fn test_structural_equality_under_reordering() {
-        let circuit1 = Circuit::single_gate::<AndGate>();
-        let circuit2 = Circuit::single_gate::<AndGate>();
-        let circuit3 = Circuit::single_gate::<AndGate>();
+        let circuit1 = Circuit::single_gate(And);
+        let circuit2 = Circuit::single_gate(And);
+        let circuit3 = Circuit::single_gate(And);
         let circuit12 = Circuit::combine(circuit1, circuit2);
         assert_ne!(circuit12, circuit3);
-        let circuit4 = Circuit::single_gate::<AndGate>();
+        let circuit4 = Circuit::single_gate(And);
         let mut circuit34 = Circuit::combine(circuit3, circuit4);
         assert_eq!(circuit12, circuit34);
         circuit34.io_reorder(&[1, 0, 3, 2], &[0, 1]).unwrap();
