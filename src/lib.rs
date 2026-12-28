@@ -57,8 +57,12 @@ mod test {
         let wire = Circuit::single_wire();
 
         let mut equiv_set = EquivalenceSet::single_circuit(wire);
-        equiv_set.try_absorb(not_not).unwrap();
+        equiv_set
+            .try_absorb_brute_force(EquivalenceSet::single_circuit(not_not))
+            .unwrap();
 
-        equiv_set.try_absorb(Circuit::single_gate(Not)).unwrap_err();
+        equiv_set
+            .try_absorb_brute_force(EquivalenceSet::single_circuit(Circuit::single_gate(Not)))
+            .unwrap_err();
     }
 }
