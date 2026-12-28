@@ -24,9 +24,10 @@ impl EquivalenceSet {
         if member.num_inputs() != candidate.num_inputs() {
             return Err(Error {});
         }
+        let num_inputs = candidate.num_inputs();
 
-        for input_bits in 0..1usize << candidate.num_inputs() {
-            let bit_array: Vec<_> = (0..candidate.num_inputs())
+        for input_bits in 0..1usize << num_inputs {
+            let bit_array: Vec<_> = (0..num_inputs)
                 .map(|bit_idx| (input_bits & 1 << bit_idx) != 0)
                 .collect();
 
