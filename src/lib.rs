@@ -125,8 +125,8 @@ mod test {
         println!("constructed eqset{:?}",equal_to_not_attached_to_wire);
 
 
-        equal_to_fanout_and_not.try_absorb_structural_eq(equal_to_not_attached_to_wire, (0,0)).unwrap();
-        // equal_to_fanout_and_not.try_absorb_structural_eq(equal_to_not_not_not, (1,0)).unwrap();
+        equal_to_fanout_and_not.try_absorb_structural_eq(equal_to_not_attached_to_wire, (0,1)).unwrap();
+        equal_to_fanout_and_not.try_absorb_structural_eq(equal_to_not_not_not, (1,0)).unwrap();
 
     }
 }
