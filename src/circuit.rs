@@ -95,7 +95,6 @@ impl PartialEq for Circuit {
                 (Wire::GateOutput(self_gate_idx), Wire::GateOutput(other_gate_idx)) => {
                     let self_gate = &self.gates[self_gate_idx];
                     let other_gate = &other.gates[other_gate_idx];
-                    println!("checking gates {:?} vs {:?}", self_gate, other_gate);
 
                     if self_gate.get_operation() != other_gate.get_operation() {
                         true

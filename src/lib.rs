@@ -2,6 +2,7 @@ mod circuit;
 mod equivalence_set;
 mod gate;
 mod utils;
+mod proof;
 
 #[cfg(test)]
 mod test {
@@ -101,11 +102,11 @@ mod test {
 
         let equal_to_not = EquivalenceSet::single_circuit(Circuit::single_gate(Not));
 
-        let equal_to_not_plus_wire =
+        let mut equal_to_not_plus_wire =
             EquivalenceSet::from_addition(&equal_to_wire, &equal_to_not, vec![(1, 0), (2, 0)])
                 .unwrap();
-        let equal_to_not_attached_to_wire =
-            EquivalenceSet::from_io_connect(&equal_to_not_plus_wire, 1, 0, vec![0, 1]).unwrap();
+        equal_to_not_plus_wire.io_connect(1, 0).unwrap();
+        let equal_to_not_attached_to_wire = equal_to_not_plus_wire;
 
         let mut not_not_not =
             Circuit::single_gate(Not) + Circuit::single_gate(Not) + Circuit::single_gate(Not);

@@ -15,7 +15,7 @@ impl EquivalenceSet {
     }
 
     // only call once it's been verified that the candidate set is equivalent to self
-    fn absorb_unchecked(&mut self, mut candidate_set: Self){
+    fn absorb_unchecked(&mut self, mut candidate_set: Self) {
         self.circuits.append(&mut candidate_set.circuits);
     }
 
@@ -50,20 +50,23 @@ impl EquivalenceSet {
         Ok(())
     }
 
-    pub fn try_absorb_structural_eq(&mut self, candidate_set: Self, index_pair: (usize, usize)) -> Result<(), Error> {
+    pub fn try_absorb_structural_eq(
+        &mut self,
+        candidate_set: Self,
+        index_pair: (usize, usize),
+    ) -> Result<(), Error> {
         let (self_idx, candidate_set_idx) = index_pair;
-        if self_idx >= self.circuits.len() || candidate_set_idx >= candidate_set.circuits.len(){
-            return Err(Error{});
+        if self_idx >= self.circuits.len() || candidate_set_idx >= candidate_set.circuits.len() {
+            return Err(Error {});
         }
 
         let member_circuit = &self.circuits[self_idx];
         let candidate_circuit = &candidate_set.circuits[candidate_set_idx];
 
-        if member_circuit != candidate_circuit{
-            return Err(Error{});
+        if member_circuit != candidate_circuit {
+            return Err(Error {});
         }
-        println!("passed equality check: {:?} == {:?}",member_circuit, candidate_circuit);
-        
+
         self.absorb_unchecked(candidate_set);
 
         Ok(())
@@ -87,39 +90,23 @@ impl EquivalenceSet {
         })
     }
 
-    pub fn from_io_reorder(
-        original: &Self,
+    pub fn io_reorder(
+        &mut self,
         input_old_location_to_new: Vec<usize>,
         output_old_location_to_new: Vec<usize>,
-        indices: Vec<usize>,
-    ) -> Result<Self, Error> {
-        let mut new_circuits = vec![];
-        for idx in indices {
-            let mut new_circuit = original.circuits[idx].clone();
-            new_circuit.io_reorder(&input_old_location_to_new, &output_old_location_to_new)?;
-            new_circuits.push(new_circuit);
+    ) -> Result<(), Error> {
+        for circuit in self.circuits.iter_mut() {
+            circuit.io_reorder(&input_old_location_to_new, &output_old_location_to_new)?;
         }
 
-        Ok(Self {
-            circuits: new_circuits,
-        })
+        Ok(())
     }
 
-    pub fn from_io_connect(
-        original: &Self,
-        input: usize,
-        output: usize,
-        indices: Vec<usize>,
-    ) -> Result<Self, Error> {
-        let mut new_circuits = vec![];
-        for idx in indices {
-            let mut new_circuit = original.circuits[idx].clone();
-            new_circuit.io_connect(input, output);
-            new_circuits.push(new_circuit);
+    pub fn io_connect(&mut self, input: usize, output: usize) -> Result<(), Error> {
+        for circuit in self.circuits.iter_mut() {
+            circuit.io_connect(input, output)?;
         }
 
-        Ok(Self {
-            circuits: new_circuits,
-        })
+        Ok(())
     }
 }
