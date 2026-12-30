@@ -58,7 +58,7 @@ impl Proof{
 
         let mut state_eqsets = vec![];
 
-        for instr in &self.instructions{
+        for instr in self.instructions{
             execute(instr.clone(), &mut state_eqsets)?;
         }
 
