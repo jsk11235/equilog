@@ -10,6 +10,7 @@ mod test {
         circuit::Circuit,
         equivalence_set::EquivalenceSet,
         gate::Op::{And, Not},
+        proof::{Instruction::*, Proof},
     };
     #[test]
     fn io_connect_fails_on_cycle() {
@@ -129,5 +130,48 @@ mod test {
         equal_to_fanout_and_not.try_absorb_structural_eq(equal_to_not_attached_to_wire, (0,1)).unwrap();
         equal_to_fanout_and_not.try_absorb_structural_eq(equal_to_not_not_not, (1,0)).unwrap();
 
+    }
+
+    #[test]
+    fn three_nots_equals_fanout_and_not_with_proof() {
+        let mut not_not_not =
+            Circuit::single_gate(Not) + Circuit::single_gate(Not) + Circuit::single_gate(Not);
+        not_not_not.io_connect(2, 1).unwrap();
+        not_not_not.io_connect(1, 0).unwrap();
+
+        let mut fanout_and_not =
+            Circuit::fanout(2) + Circuit::single_gate(And) + Circuit::single_gate(Not);
+        fanout_and_not.io_connect(3, 2).unwrap();
+        fanout_and_not.io_connect(2, 1).unwrap();
+        fanout_and_not.io_connect(1, 0).unwrap();
+
+        let proof = Proof {
+            instructions: vec![
+                NewEqSetSingleGateCircuit(Not), // 0: NOT
+                NewEqSetFromAdd(0, 0, vec![(0, 0)]), // 1: double NOT
+                EqSetIOConnect(1, 0, 1),
+                NewEqSetFanOutCircuit(2), // 2: fanout
+                NewEqSetSingleGateCircuit(And), // 3: AND
+                NewEqSetFromAdd(2, 3, vec![(0, 0)]), // 4: fanout into AND
+                EqSetIOConnect(4, 2, 1),
+                EqSetIOConnect(4, 1, 0),
+                NewEqSetFanOutCircuit(1), // 5: wire = double NOT = fanout into AND
+                EqSetAbsorbBruteForce(5, 1),
+                EqSetAbsorbBruteForce(5, 4),
+                NewEqSetFromAdd(5, 0, vec![(1, 0), (2, 0)]), // 6: append NOT to both
+                EqSetIOConnect(6, 1, 0),
+                NewEqSetFromAdd(1, 0, vec![(0, 0)]), // 7: triple NOT
+                EqSetIOConnect(7, 1, 0),
+                NewEqSetFromAdd(4, 0, vec![(0, 0)]), // 8: fanout into AND into NOT
+                EqSetIOConnect(8, 1, 0),
+                EqSetAbsorbStructural(8, 6, (0, 1)),
+                EqSetAbsorbStructural(8, 7, (1, 0)),
+            ],
+            eqset_idx: 8,
+            left_circuit_idx: 1,
+            right_circuit_idx: 0,
+        };
+
+        proof.verify_eq(not_not_not, fanout_and_not).unwrap();
     }
 }
