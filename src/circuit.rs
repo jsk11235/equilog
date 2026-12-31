@@ -33,12 +33,12 @@ impl Add for Circuit {
 
         let left_num_gates = left_gates.len();
         let right_gates_after_combination = right_gates.into_iter().map(|mut gate| {
-            for (input_idx, old_wire) in gate.get_operands().into_iter().enumerate() {
+            for old_wire in gate.get_operands_mut() {
                 let new_wire = match old_wire {
-                    Wire::GateOutput(old_gate) => Wire::GateOutput(old_gate + left_num_gates),
-                    Wire::InputIdx(old_input) => Wire::InputIdx(old_input + left_num_inputs),
+                    Wire::GateOutput(old_gate) => Wire::GateOutput(*old_gate + left_num_gates),
+                    Wire::InputIdx(old_input) => Wire::InputIdx(*old_input + left_num_inputs),
                 };
-                gate.rewire_operand(input_idx, new_wire);
+                *old_wire = new_wire;
             }
 
             gate
@@ -99,8 +99,8 @@ impl PartialEq for Circuit {
                     if self_gate.get_operation() != other_gate.get_operation() {
                         true
                     } else {
-                        let self_operands = self_gate.get_operands();
-                        let other_operands = other_gate.get_operands();
+                        let self_operands = self_gate.get_operands().to_vec();
+                        let other_operands = other_gate.get_operands().to_vec();
                         let zipped_operands =
                             self_operands.into_iter().zip(other_operands.into_iter());
                         for operands_pair in zipped_operands {
@@ -182,9 +182,9 @@ impl Circuit {
                     .get_operands()
                     .into_iter()
                     .map(|wire| match wire {
-                        Wire::InputIdx(input_idx) => inputs[input_idx],
+                        Wire::InputIdx(input_idx) => inputs[*input_idx],
                         Wire::GateOutput(gate_idx) => {
-                            gate_to_value[gate_idx].expect("must have been computed by now")
+                            gate_to_value[*gate_idx].expect("must have been computed by now")
                         }
                     })
                     .collect();
@@ -233,9 +233,9 @@ impl Circuit {
                 Wire::InputIdx(this_wire_input_idx) => this_wire_input_idx == input_idx,
                 Wire::GateOutput(this_wire_gate_idx) => {
                     for operand in self.gates[this_wire_gate_idx].get_operands() {
-                        if !enqueued_wires.contains(&operand) {
-                            queue.push_back(operand);
-                            enqueued_wires.insert(operand);
+                        if !enqueued_wires.contains(operand) {
+                            queue.push_back(*operand);
+                            enqueued_wires.insert(*operand);
                         }
                     }
                     false
@@ -264,10 +264,10 @@ impl Circuit {
 
         // rewire anywhere that uses this input to the result of the output
         for gate in &mut self.gates {
-            for (operand_idx, operand) in gate.get_operands().into_iter().enumerate() {
+            for operand in gate.get_operands_mut() {
                 if let Wire::InputIdx(this_input_idx) = operand {
-                    if this_input_idx == input_idx_being_replaced {
-                        gate.rewire_operand(operand_idx, output_wire_replacing_input);
+                    if *this_input_idx == input_idx_being_replaced {
+                        *operand = output_wire_replacing_input;
                     }
                 }
             }
@@ -283,10 +283,10 @@ impl Circuit {
 
         // shift input indices
         for gate in &mut self.gates {
-            for (operand_idx, operand) in gate.get_operands().into_iter().enumerate() {
+            for operand in gate.get_operands_mut() {
                 if let Wire::InputIdx(this_input_idx) = operand {
-                    if this_input_idx > input_idx_being_replaced {
-                        gate.rewire_operand(operand_idx, Wire::InputIdx(this_input_idx-1));
+                    if *this_input_idx > input_idx_being_replaced {
+                        *operand =  Wire::InputIdx(*this_input_idx-1);
                     }
                 }
             }
@@ -326,12 +326,10 @@ impl Circuit {
         // have all InputIdx uses point to the correct input index after reordering
 
         for gate in &mut self.gates {
-            for (operand_idx, operand) in gate.get_operands().into_iter().enumerate() {
+            for operand in gate.get_operands_mut() {
                 if let Wire::InputIdx(input_idx) = operand {
-                    gate.rewire_operand(
-                        operand_idx,
-                        Wire::InputIdx(input_old_location_to_new[input_idx]),
-                    );
+                    *operand = 
+                        Wire::InputIdx(input_old_location_to_new[*input_idx]);
                 }
             }
         }

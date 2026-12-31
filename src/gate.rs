@@ -22,8 +22,12 @@ pub struct Gate {
 }
 
 impl Gate {
-    pub fn get_operands(&self) -> Vec<Wire> {
-        self.operands.clone()
+    pub fn get_operands(&self) -> &[Wire] {
+        &self.operands
+    }
+
+    pub fn get_operands_mut(&mut self) -> &mut [Wire] {
+        &mut self.operands
     }
 
     pub fn get_operation(&self) -> Op {
@@ -44,10 +48,6 @@ impl Gate {
             Op::Not => !inputs[0],
         };
         Ok(result)
-    }
-
-    pub fn rewire_operand(&mut self, operand_idx: usize, new_wire: Wire) {
-        self.operands[operand_idx] = new_wire;
     }
 
     pub fn new(operation: Op) -> Self {
