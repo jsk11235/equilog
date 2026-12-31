@@ -250,33 +250,58 @@ impl Circuit {
         false
     }
 
-    pub fn io_connect(&mut self, input_idx: usize, output_idx: usize) -> Result<(), Error> {
+    pub fn io_connect(&mut self, input_idx_being_replaced: usize, output_idx: usize) -> Result<(), Error> {
         // check valid indices
-        if input_idx >= self.num_inputs || output_idx >= self.outputs.len() {
+        if input_idx_being_replaced >= self.num_inputs || output_idx >= self.outputs.len() {
             return Err(Error {});
         }
         // check if we would be creating a cycle
-        if self.depends_on(input_idx, output_idx) {
+        if self.depends_on(input_idx_being_replaced, output_idx) {
             return Err(Error {});
         }
 
-        let output_wire = self.outputs[output_idx];
-        self.gates.iter_mut().for_each(|gate| {
-            gate.get_operands()
-                .into_iter()
-                .enumerate()
-                .for_each(|(operand_idx, operand)| match operand {
-                    Wire::GateOutput(_) => {}
-                    Wire::InputIdx(this_input_idx) => {
-                        if this_input_idx == input_idx {
-                            gate.rewire_operand(operand_idx, output_wire);
-                        } else if this_input_idx > input_idx {
-                            gate.rewire_operand(operand_idx, Wire::InputIdx(this_input_idx - 1));
-                        }
+        let output_wire_replacing_input = self.outputs[output_idx];
+
+        // rewire anywhere that uses this input to the result of the output
+        for gate in &mut self.gates {
+            for (operand_idx, operand) in gate.get_operands().into_iter().enumerate() {
+                if let Wire::InputIdx(this_input_idx) = operand {
+                    if this_input_idx == input_idx_being_replaced {
+                        gate.rewire_operand(operand_idx, output_wire_replacing_input);
                     }
-                });
-        });
+                }
+            }
+        }
+
+        for output in &mut self.outputs {
+            if let Wire::InputIdx(this_input_idx) = *output {
+                if this_input_idx == input_idx_being_replaced {
+                    *output = output_wire_replacing_input;
+                }
+            }
+        }
+
+        // shift input indices
+        for gate in &mut self.gates {
+            for (operand_idx, operand) in gate.get_operands().into_iter().enumerate() {
+                if let Wire::InputIdx(this_input_idx) = operand {
+                    if this_input_idx > input_idx_being_replaced {
+                        gate.rewire_operand(operand_idx, Wire::InputIdx(this_input_idx-1));
+                    }
+                }
+            }
+        }
+
+        for output in &mut self.outputs {
+            if let Wire::InputIdx(this_input_idx) = *output {
+                if this_input_idx > input_idx_being_replaced {
+                    *output = Wire::InputIdx(this_input_idx-1);
+                }
+            }
+        }
         self.num_inputs -= 1;
+
+        // shift output indices
         self.outputs.remove(output_idx);
 
         Ok(())
@@ -298,6 +323,8 @@ impl Circuit {
             return Err(Error {});
         }
 
+        // have all InputIdx uses point to the correct input index after reordering
+
         for gate in &mut self.gates {
             for (operand_idx, operand) in gate.get_operands().into_iter().enumerate() {
                 if let Wire::InputIdx(input_idx) = operand {
@@ -309,6 +336,13 @@ impl Circuit {
             }
         }
 
+        for output in &mut self.outputs {
+            if let Wire::InputIdx(input_idx) = output {
+                *output = Wire::InputIdx(input_old_location_to_new[*input_idx]);
+            }
+        }
+
+        // reorder outputs
         let output_new_location_to_old = reverse_permutation_checked(output_old_location_to_new)?;
         let new_outputs = permute_checked(&self.outputs, &output_new_location_to_old)?;
         self.outputs = new_outputs;
