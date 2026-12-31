@@ -22,11 +22,11 @@ pub struct Gate {
 }
 
 impl Gate {
-    pub fn get_operands(&self) -> &[Wire] {
+    pub fn operands(&self) -> &[Wire] {
         &self.operands
     }
 
-    pub fn get_operands_mut(&mut self) -> &mut [Wire] {
+    pub fn operands_mut(&mut self) -> &mut [Wire] {
         &mut self.operands
     }
 
